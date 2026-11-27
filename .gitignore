@@ -9,3 +9,6 @@ target/
 # Gradle
 .gradle/
 build/
+
+# Deployment secrets
+deploy/k3s/secret.yaml

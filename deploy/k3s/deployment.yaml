@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wobbot
+  labels:
+    app: wobbot
+spec:
+  # Single-shard Discord bot: keep at 1 replica and use Recreate so old and new
+  # pods never connect concurrently to the Discord Gateway with the same token.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: wobbot
+  template:
+    metadata:
+      labels:
+        app: wobbot
+    spec:
+      # Uncomment if ghcr.io/17thshard/wobbot is kept private:
+      # imagePullSecrets:
+      #   - name: ghcr-pull-secret
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: wobbot
+          image: ghcr.io/17thshard/wobbot:latest
+          imagePullPolicy: Always
+          env:
+            - name: JAVA_OPTS
+              value: "-XX:MaxRAMPercentage=70.0"
+          envFrom:
+            - configMapRef:
+                name: wobbot-config
+            - secretRef:
+                name: wobbot-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: tmp
+          emptyDir: {}

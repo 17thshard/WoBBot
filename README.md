@@ -27,3 +27,9 @@ Additional environment variables can be used to configure the bot's various aspe
 | WIKI_NAME     | Coppermind                                                        | Name to use in wiki command descriptions                                     |
 
 [^1]: Global commands can take some time to propagate, while guild commands update instantly, so this makes for a faster testing loop.
+
+## Deployment (Docker & k3s)
+
+Container images can be built with the root [`Dockerfile`](Dockerfile) and published to GitHub Container Registry (`ghcr.io/17thshard/wobbot`).
+
+Production Kustomize manifests and step-by-step instructions for deploying WoBBot to a **k3s** server live in [`deploy/k3s/`](deploy/k3s/README.md).

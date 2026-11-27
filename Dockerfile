@@ -1,5 +1,5 @@
-# Stage 1: Build the application using JDK 21
-FROM eclipse-temurin:21-jdk AS builder
+# Stage 1: Build the application using JDK 25
+FROM eclipse-temurin:25-jdk AS builder
 
 WORKDIR /app
 
@@ -19,8 +19,10 @@ COPY src ./src
 # Build distribution as-is
 RUN ./gradlew --no-daemon installDist
 
-# Stage 2: Runtime image using JRE 21
-FROM eclipse-temurin:21-jre
+# Stage 2: Runtime image using JRE 25
+FROM eclipse-temurin:25-jre
+
+LABEL org.opencontainers.image.source="https://github.com/17thshard/WoBBot"
 
 WORKDIR /app
 

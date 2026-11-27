@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wobbot-config
+data:
+  # Archive (Palanaeum) command & branding settings
+  WOB_COMMAND: "wob"
+  # Must remain the public URL because Discord embeds link directly to $ARCANUM_URL/entry/<id>
+  ARCANUM_URL: "https://wob.coppermind.net"
+  ARCANUM_NAME: "Arcanum"
+  ARCANUM_COLOR: "#003A52"
+  ARCANUM_ICON: "https://cdn.discordapp.com/emojis/373082865073913859.png?v=1"
+
+  # Optional: register slash commands in a single Discord guild for instant updates during testing.
+  # Leave commented out (not empty "") for production global commands — setting TEST_GUILD: ""
+  # causes Snowflake("") to throw on startup.
+  # TEST_GUILD: "123456789012345678"
