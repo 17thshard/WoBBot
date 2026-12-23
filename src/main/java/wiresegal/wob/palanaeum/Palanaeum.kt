@@ -54,8 +54,16 @@ suspend fun showWoB(interaction: ChatInputCommandInteraction) {
 	}
 	val entryId = entryIdMatch.groups[1]?.value ?: entryIdMatch.groups[2]?.value!!
 	
+	respondWithEntry(interaction, "entry/$entryId")
+}
+
+suspend fun showRandomWoB(interaction: ChatInputCommandInteraction) {
+	respondWithEntry(interaction, "random_entry/")
+}
+
+private suspend fun respondWithEntry(interaction: ChatInputCommandInteraction, endpoint: String) {
 	val deferral = interaction.deferPublicResponse()
-	val response = apiRequest("entry/$entryId")
+	val response = apiRequest(endpoint)
 	val entry = Json.decodeFromString<Entry>(response)
 	deferral.respond {
 		embed(entry.toEmbed())

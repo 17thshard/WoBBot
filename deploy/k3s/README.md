@@ -84,7 +84,7 @@ If k3s is not already installed on your server:
    kubectl apply -k deploy/k3s
    ```
 
-4. Make sure the bot has been invited to your Discord server(s) with both the `bot` and `applications.commands` OAuth2 scopes so slash commands (`/wob` and `/wobs`) appear.
+4. Make sure the bot has been invited to your Discord server(s) with both the `bot` and `applications.commands` OAuth2 scopes so slash commands (`/wob`, `/wobs`, `/wobrandom`, and `/wobabout`) appear.
 
 ---
 

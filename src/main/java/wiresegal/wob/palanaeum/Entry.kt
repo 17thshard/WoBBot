@@ -10,7 +10,7 @@ data class Entry (
 	val id: Int,
 	val event: Int,
 	@SerialName("event_name") val eventName: String,
-	@SerialName("event_date") val eventDate: LocalDate,
+	@SerialName("event_date") val eventDate: LocalDate?,
 	@SerialName("event_state") val eventState: EventState,
 	val date: LocalDate,
 	val paraphrased: Boolean,
