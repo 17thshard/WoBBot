@@ -34,7 +34,7 @@ val ARCANUM_TOKEN = getenv("ARCANUM_TOKEN")
 
 private val arcanumSuffix = "… (Check $ARCANUM_NAME for more.)"
 
-private val idRegex = Regex(""".+#e(\d+)|(\d+)""")
+private val idRegex = Regex(""".*?#e?(\d+)|.*?(\d+).*""")
 private val dateFormat = LocalDate.Format {
 	monthName(ENGLISH_ABBREVIATED)
 	chars(". ")
