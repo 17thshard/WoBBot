@@ -18,7 +18,9 @@ import wiresegal.wob.utils.embed
 import wiresegal.wob.utils.htmlToDiscordMarkdown
 import wiresegal.wob.utils.htmlToPlainText
 import wiresegal.wob.utils.searchPanel
+import java.io.IOException
 import java.lang.System.getenv
+import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLEncoder
 import kotlin.math.min
@@ -54,16 +56,39 @@ suspend fun showWoB(interaction: ChatInputCommandInteraction) {
 	}
 	val entryId = entryIdMatch.groups[1]?.value ?: entryIdMatch.groups[2]?.value!!
 	
-	respondWithEntry(interaction, "entry/$entryId")
+	val displayId = entryId.capWithSuffix(32, "…")
+	respondWithEntry(
+		interaction,
+		endpoint = "entry/$entryId",
+		notFoundMessage = "Couldn't find entry #$displayId on $ARCANUM_NAME! Please check the link or ID.",
+	)
 }
 
 suspend fun showRandomWoB(interaction: ChatInputCommandInteraction) {
-	respondWithEntry(interaction, "random_entry/")
+	respondWithEntry(
+		interaction,
+		endpoint = "random_entry/",
+		notFoundMessage = "Couldn't find an entry on $ARCANUM_NAME!",
+	)
 }
 
-private suspend fun respondWithEntry(interaction: ChatInputCommandInteraction, endpoint: String) {
+private suspend fun respondWithEntry(
+	interaction: ChatInputCommandInteraction,
+	endpoint: String,
+	notFoundMessage: String,
+) {
 	val deferral = interaction.deferPublicResponse()
-	val response = apiRequest(endpoint)
+	val response = try {
+		apiRequest(endpoint)
+	} catch (_: NotFoundException) {
+		deferral.respond {
+			content = notFoundMessage
+			actionRow {
+				deleteButton("wiresegal.wob.${interaction.id}", interaction.user.id)
+			}
+		}
+		return
+	}
 	val entry = Json.decodeFromString<Entry>(response)
 	deferral.respond {
 		embed(entry.toEmbed())
@@ -191,13 +216,19 @@ private class WoBSearch(
 	
 }
 
+private class NotFoundException(url: String) : IOException("HTTP 404 Not Found: $url")
+
 private fun apiRequest(endpoint: String): String {
 	val url = URI("$ARCANUM_URL/api/$endpoint").toURL()
-	val connection = url.openConnection().apply {
+	val connection = (url.openConnection() as HttpURLConnection).apply {
 		setRequestProperty("Accept", "application/json; charset=utf-8")
 		if (ARCANUM_TOKEN != null) setRequestProperty("Authorization", "Token $ARCANUM_TOKEN")
 	}
-	return connection.getInputStream()
+	if (connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND) {
+		connection.errorStream?.close()
+		throw NotFoundException(connection.url.toString())
+	}
+	return connection.inputStream
 		.use { it.readBytes() }
 		.toString(UTF_8)
 		// sloppy way to fix relative links by assuming they're all ultimately going back to the homepage
