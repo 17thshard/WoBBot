@@ -17,6 +17,7 @@ import wiresegal.wob.palanaeum.ARCANUM_ICON
 import wiresegal.wob.palanaeum.ARCANUM_NAME
 import wiresegal.wob.palanaeum.ARCANUM_URL
 import wiresegal.wob.palanaeum.WOB_COMMAND
+import wiresegal.wob.palanaeum.handleRerollEvents
 import wiresegal.wob.palanaeum.searchWoB
 import wiresegal.wob.palanaeum.showRandomWoB
 import wiresegal.wob.palanaeum.showWoB
@@ -89,6 +90,7 @@ suspend fun main() {
 		try {
 			handleCommandEvents()
 			handleSearchEvents()
+			handleRerollEvents()
 		} catch (exception: Exception) {
 			val messageContent = "Encountered an unexpected problem, please send the information below to the developer."
 			val messageEmbed = EmbedBuilder().apply {
