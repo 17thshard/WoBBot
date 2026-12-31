@@ -1,9 +1,15 @@
 package wiresegal.wob.palanaeum
 
 import dev.kord.common.Color
+import dev.kord.common.entity.Snowflake
 import dev.kord.core.behavior.interaction.respondEphemeral
+import dev.kord.core.behavior.interaction.response.createEphemeralFollowup
+import dev.kord.core.behavior.interaction.response.edit
 import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.interaction.ChatInputCommandInteraction
+import dev.kord.core.event.interaction.ActionInteractionCreateEvent
+import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
+import dev.kord.rest.builder.component.ActionRowBuilder
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.EmbedBuilder
 import dev.kord.rest.builder.message.EmbedBuilder.Field
@@ -69,13 +75,55 @@ suspend fun showRandomWoB(interaction: ChatInputCommandInteraction) {
 		interaction,
 		endpoint = "random_entry/",
 		notFoundMessage = "Couldn't find an entry on $ARCANUM_NAME!",
+		rerollable = true,
 	)
+}
+
+private val rerollRegex = Regex("""(?<panelId>.+)\.reroll\.(?<allowedUserId>\d+)""")
+
+suspend fun ActionInteractionCreateEvent.handleRerollEvents() {
+	if (this !is ButtonInteractionCreateEvent) return
+	
+	rerollRegex.matchEntire(interaction.componentId)?.groups?.let { groups ->
+		val panelId = groups["panelId"]!!.value
+		val allowedUserId = groups["allowedUserId"]!!.value
+		handleRerollEvent(panelId, allowedUserId)
+	}
+}
+
+private suspend fun ButtonInteractionCreateEvent.handleRerollEvent(panelId: String, allowedUserId: String) {
+	if (interaction.user.id != Snowflake(allowedUserId)) {
+		interaction.respondEphemeral { content = "You don't have permission to do this!" }
+		return
+	}
+
+	val deferral = interaction.deferPublicMessageUpdate()
+	val entry = try {
+		Json.decodeFromString<Entry>(apiRequest("random_entry/"))
+	} catch (_: NotFoundException) {
+		deferral.createEphemeralFollowup { content = "Couldn't find an entry on $ARCANUM_NAME!" }
+		return
+	}
+	deferral.edit {
+		embeds = mutableListOf(entry.toEmbed())
+		actionRow {
+			deleteButton(panelId, Snowflake(allowedUserId))
+			rerollButton(panelId, Snowflake(allowedUserId))
+		}
+	}
+}
+
+private fun ActionRowBuilder.rerollButton(customId: String, allowedUser: Snowflake) {
+	interactionButton(Secondary, "$customId.reroll.$allowedUser") {
+		label = "🎲"
+	}
 }
 
 private suspend fun respondWithEntry(
 	interaction: ChatInputCommandInteraction,
 	endpoint: String,
 	notFoundMessage: String,
+	rerollable: Boolean = false,
 ) {
 	val deferral = interaction.deferPublicResponse()
 	val response = try {
@@ -94,6 +142,7 @@ private suspend fun respondWithEntry(
 		embed(entry.toEmbed())
 		actionRow {
 			deleteButton("wiresegal.wob.${interaction.id}", interaction.user.id)
+			if (rerollable) rerollButton("wiresegal.wob.${interaction.id}", interaction.user.id)
 		}
 	}
 }
